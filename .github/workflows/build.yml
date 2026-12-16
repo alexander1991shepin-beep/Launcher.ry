@@ -14,7 +14,7 @@ jobs:
           code = """import os, json, subprocess, threading, zipfile, io, urllib.request, tkinter as tk
           from tkinter import messagebox, ttk
           from PIL import Image, ImageTk
-          GH = "https://githubusercontent.com"
+          GH = "https://githubusercontent.com" + "alexander1991shepin-beep/Launcher.ry/main/"
           URL, BG, CFG = GH + "servers.json", GH + "images.jpg", "settings.json"
           DEF = {"LauncherID": "c3NlZWNjcnJlZXR0d3dvb3JyZGRfMTExMDA=", "PlayerName": "Nick_Name", "GamePath": "", "IsGameDownloaded": False, "LauncherVersion": "6.0.0", "Vers": {}}
           FB = {"news_title": "ОБНОВЛЕНИЕ ПРОЕКТА", "news_text": "Новые авто и квесты уже доступны!", "banner_url": BG, "servers": [{"name": "ARENA ROLE PLAY [БОНУС]", "ip": "178.130.53.97", "port": "2537", "online": "842 / 1000", "version": "1.0", "zip_url": ""}, {"name": "RealCity [RP]", "ip": "188.127.241.74", "port": "2333", "online": "915 / 1000", "version": "1.0", "zip_url": ""}]}
