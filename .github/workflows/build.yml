@@ -7,156 +7,136 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install pyinstaller
-      - name: Create launcher.py
+      - run: pip install pyinstaller pillow
+      - name: Build Launcher
         shell: python
         run: |
-          code = """import os, json, subprocess, tkinter as tk
-          from tkinter import filedialog, messagebox, ttk
+          code = """import os, json, subprocess, threading, zipfile, io, urllib.request, tkinter as tk
+          from tkinter import messagebox, ttk
+          from PIL import Image, ImageTk, ImageEnhance
 
-          CONFIG_FILE = "settings.json"
-          SERVERS = [
-              ("01 | PHOENIX [BONUS]", "127.0.0.1", "7777", "842 / 1000"),
-              ("02 | TUCSON [RP]", "127.0.0.1", "7778", "915 / 1000"),
-              ("03 | SCOTTDALE [TEST]", "127.0.0.1", "7779", "120 / 1000"),
-          ]
-          DEFAULT_CFG = {
-              "LauncherID": "c3NlZWNjcnJlZXR0d3dvb3JyZGRfMTExMDA=",
-              "PlayerName": "Nick_Name",
-              "GamePath": "",
-              "IsGameDownloaded": False,
-              "LauncherVersion": "6.0.0"
-          }
+          URL = "https://githubusercontent.com"
+          BG_URL = "https://githubusercontent.com"
+          CFG = "settings.json"
+          DEF = {"LauncherID": "c3NlZWNjcnJlZXR0d3dvb3JyZGRfMTExMDA=", "PlayerName": "Nick_Name", "GamePath": "", "IsGameDownloaded": False, "LauncherVersion": "6.0.0", "Vers": {}}
+          FB = {"news_title": "ДОБРО ПОЖАЛОВАТЬ!", "news_text": "Выберите сервер и нажмите кнопку справа — сборка скачается сама.", "banner_url": BG_URL, "servers": [{"name": "01 | ARENA ROLE PLAY [БОНУС]", "ip": "178.130.53.97", "port": "2537", "online": "842 / 1000", "version": "1.0", "zip_url": ""}, {"name": "02 | Ролевая игра RealCity [RP]", "ip": "188.127.241.74", "port": "2333", "online": "915 / 1000", "version": "1.0", "zip_url": ""}]}
 
           class App(tk.Tk):
               def __init__(self):
                   super().__init__()
-                  self.title("ARIZONA GAMES LAUNCHER v6.0.0")
-                  self.geometry("860x500")
-                  self.resizable(False, False)
-                  self.configure(bg="#111115")
-                  self.cfg = self.load_cfg()
-                  self.srv_idx = 0
-                  self.build_ui()
+                  self.title("ARENA & REALCITY LAUNCHER v6.0.0")
+                  self.geometry("900x540"); self.resizable(False, False); self.configure(bg="#0D0D12")
+                  self.cfg = json.load(open(CFG, encoding="utf-8")) if os.path.exists(CFG) else DEF.copy()
+                  self.cfg.setdefault("Vers", {}); self.save()
+                  try:
+                      self.rem = json.loads(urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"}), timeout=5).read().decode("utf-8"))
+                  except Exception:
+                      self.rem = FB
+                  self.idx = 0; self.busy = False; self.ui()
 
-              def load_cfg(self):
-                  if os.path.exists(CONFIG_FILE):
-                      try:
-                          with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                              return json.load(f)
-                      except Exception:
-                          pass
-                  self.save_cfg(DEFAULT_CFG)
-                  return DEFAULT_CFG.copy()
+              def save(self):
+                  json.dump(self.cfg, open(CFG, "w", encoding="utf-8"), indent=4, ensure_ascii=False)
 
-              def save_cfg(self, d=None):
-                  with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-                      json.dump(d or self.cfg, f, indent=4, ensure_ascii=False)
+              def sdir(self, i):
+                  return os.path.join(os.path.dirname(os.path.abspath(CFG)), f"Client_Server_{i+1}")
 
-              def build_ui(self):
-                  top = tk.Frame(self, bg="#18181F", height=60)
-                  top.pack(fill="x")
-                  tk.Label(top, text="ARIZONA", font=("Arial Black", 20), fg="#FF3B30", bg="#18181F").pack(side="left", padx=(20, 4), pady=12)
-                  tk.Label(top, text="LAUNCHER", font=("Arial", 12, "bold"), fg="#FFFFFF", bg="#18181F").pack(side="left", pady=12)
-                  tk.Label(top, text=f"v{self.cfg.get('LauncherVersion', '6.0.0')}", font=("Arial", 10), fg="#777788", bg="#18181F").pack(side="right", padx=20)
+              def need_upd(self, i):
+                  d = self.sdir(i)
+                  ok = os.path.isfile(os.path.join(d, "gta_sa.exe")) and os.path.isfile(os.path.join(d, "samp.exe"))
+                  return (not ok) or (self.cfg["Vers"].get(str(i), "") != str(self.srvs[i].get("version", "1.0")))
 
-                  body = tk.Frame(self, bg="#111115")
-                  body.pack(fill="both", expand=True, padx=20, pady=15)
+              def ui(self):
+                  burl = self.rem.get("banner_url", "").strip() or BG_URL
+                  try:
+                      raw = urllib.request.urlopen(urllib.request.Request(burl, headers={"User-Agent": "Mozilla/5.0"}), timeout=6).read()
+                      im = Image.open(io.BytesIO(raw)).convert("RGB").resize((900, 540), Image.LANCZOS)
+                      im = ImageEnhance.Brightness(im).enhance(0.55)
+                      self.bg_img = ImageTk.PhotoImage(im)
+                      tk.Label(self, image=self.bg_img, bd=0).place(x=0, y=0, relwidth=1, relheight=1)
+                  except Exception:
+                      pass
 
-                  left = tk.Frame(body, bg="#18181F", width=280)
-                  left.pack(side="left", fill="y", padx=(0, 15))
-                  left.pack_propagate(False)
-                  tk.Label(left, text="ВЫБОР СЕРВЕРА", font=("Arial", 10, "bold"), fg="#8E8E93", bg="#18181F").pack(anchor="w", padx=15, pady=(15, 8))
+                  top = tk.Frame(self, bg="#121218", height=58); top.pack(fill="x")
+                  tk.Label(top, text="ARENA PLAY", font=("Arial Black", 18), fg="#FF2E4C", bg="#121218").pack(side="left", padx=(22, 6), pady=12)
+                  tk.Label(top, text="×", font=("Arial Black", 16), fg="#FFFFFF", bg="#121218").pack(side="left", pady=12)
+                  tk.Label(top, text="REALCITY RP", font=("Arial Black", 18), fg="#00E5FF", bg="#121218").pack(side="left", padx=(6, 0), pady=12)
+                  tk.Label(top, text=f"v{self.cfg.get('LauncherVersion', '6.0.0')}", font=("Arial", 10), fg="#8E8E9A", bg="#121218").pack(side="right", padx=22)
 
-                  self.btns = []
-                  for i, (name, ip, port, onl) in enumerate(SERVERS):
-                      b = tk.Button(left, text=f"{name}\\nОнлайн: {onl}", font=("Arial", 10, "bold"), fg="#FFFFFF",
-                                    bg="#FF3B30" if i == 0 else "#22222B", activebackground="#D92D20",
-                                    bd=0, anchor="w", padx=12, pady=8, command=lambda idx=i: self.pick_srv(idx))
-                      b.pack(fill="x", padx=12, pady=5)
+                  mid = tk.Frame(self, bg="#121218", padx=22, pady=18)
+                  mid.place(x=35, y=85, width=830, height=345)
+
+                  tk.Label(mid, text="ВЫБЕРИТЕ СЕРВЕР ДЛЯ ВХОДА И ОБНОВЛЕНИЯ:", font=("Arial", 10, "bold"), fg="#A0A0B0", bg="#121218").pack(anchor="w", pady=(0, 10))
+
+                  srv_row = tk.Frame(mid, bg="#121218"); srv_row.pack(fill="x", pady=(0, 16))
+                  self.btns = []; self.srvs = self.rem.get("servers", FB["servers"])
+                  for i, s in enumerate(self.srvs):
+                      b = tk.Button(srv_row, text=f"{s['name']}\\nОнлайн: {s.get('online', '0/1000')}   |   IP: {s['ip']}:{s['port']}",
+                                    font=("Arial", 11, "bold"), fg="#FFFFFF", bg="#FF2E4C" if i == 0 else "#1E1E28",
+                                    activebackground="#D91E3C", bd=0, anchor="w", padx=16, pady=12, command=lambda x=i: self.pick(x))
+                      b.pack(side="left", fill="x", expand=True, padx=(0 if i == 0 else 10, 0))
                       self.btns.append(b)
 
-                  right = tk.Frame(body, bg="#111115")
-                  right.pack(side="right", fill="both", expand=True)
+                  tk.Label(mid, text=self.rem.get("news_title", "ДОБРО ПОЖАЛОВАТЬ!"), font=("Arial Black", 13), fg="#FFFFFF", bg="#121218").pack(anchor="w", pady=(4, 2))
+                  tk.Label(mid, text=self.rem.get("news_text", ""), font=("Arial", 10), fg="#C8C8D4", bg="#121218", justify="left", wraplength=780).pack(anchor="w", pady=(0, 14))
 
-                  card = tk.Frame(right, bg="#1C1C24", padx=20, pady=18)
-                  card.pack(fill="x", pady=(0, 12))
-                  tk.Label(card, text="ГЛОБАЛЬНОЕ ОБНОВЛЕНИЕ", font=("Arial", 9, "bold"), fg="#FFFFFF", bg="#FF3B30", padx=6, pady=2).pack(anchor="w")
-                  tk.Label(card, text="ДОБРО ПОЖАЛОВАТЬ В ИГРУ!", font=("Arial Black", 15), fg="#FFFFFF", bg="#1C1C24").pack(anchor="w", pady=(8, 4))
-                  tk.Label(card, text="1. Нажмите «Указать папку» и выберите папку с GTA San Andreas + SA-MP.\\n2. Введите RP-никнейм в формате Имя_Фамилия.\\n3. Нажмите красную кнопку «ИГРАТЬ» для входа на сервер.", font=("Arial", 10), fg="#B4B4BE", bg="#1C1C24", justify="left").pack(anchor="w")
+                  self.st = tk.Label(mid, text="", font=("Arial", 11, "bold"), bg="#121218"); self.st.pack(anchor="w")
+                  self.pl = tk.Label(mid, text="", font=("Arial", 9), fg="#9E9EAE", bg="#121218"); self.pl.pack(anchor="w", pady=(3, 8))
+                  self.pb = ttk.Progressbar(mid, mode="determinate", length=785); self.pb.pack(anchor="w")
 
-                  box = tk.Frame(right, bg="#18181F", padx=20, pady=15)
-                  box.pack(fill="both", expand=True)
-                  self.st_lbl = tk.Label(box, text="", font=("Arial", 11, "bold"), bg="#18181F")
-                  self.st_lbl.pack(anchor="w")
-                  self.path_lbl = tk.Label(box, text="", font=("Arial", 9), fg="#8E8E93", bg="#18181F")
-                  self.path_lbl.pack(anchor="w", pady=(4, 10))
-                  tk.Button(box, text="Указать папку с игрой", font=("Arial", 10, "bold"), fg="#FFFFFF", bg="#2A2A35", bd=0, padx=14, pady=6, command=self.pick_dir).pack(side="left")
+                  bot = tk.Frame(self, bg="#121218", height=74); bot.pack(fill="x", side="bottom")
+                  tk.Label(bot, text="ВАШ НИК:", font=("Arial", 10, "bold"), fg="#A0A0B0", bg="#121218").pack(side="left", padx=(35, 10), pady=20)
+                  self.nk = tk.Entry(bot, font=("Arial", 12, "bold"), fg="#FFFFFF", bg="#1C1C26", insertbackground="#FFFFFF", bd=1, relief="solid", width=24)
+                  self.nk.pack(side="left", ipady=6, pady=20); self.nk.insert(0, self.cfg.get("PlayerName", "Nick_Name"))
+                  self.pbtn = tk.Button(bot, text="ИГРАТЬ", font=("Arial Black", 13), fg="#FFFFFF", bg="#FF2E4C", bd=0, padx=38, pady=8, command=self.go)
+                  self.pbtn.pack(side="right", padx=35, pady=15)
+                  self.ref()
 
-                  bot = tk.Frame(self, bg="#18181F", height=75)
-                  bot.pack(fill="x", side="bottom")
-                  tk.Label(bot, text="НИКНЕЙМ:", font=("Arial", 10, "bold"), fg="#8E8E93", bg="#18181F").pack(side="left", padx=(20, 8), pady=20)
-                  self.nick = tk.Entry(bot, font=("Arial", 12, "bold"), fg="#FFFFFF", bg="#111115", insertbackground="#FFFFFF", bd=1, relief="solid", width=22)
-                  self.nick.pack(side="left", ipady=6, pady=20)
-                  self.nick.insert(0, self.cfg.get("PlayerName", "Nick_Name"))
+              def pick(self, i):
+                  if self.busy: return
+                  self.idx = i
+                  for x, b in enumerate(self.btns): b.configure(bg="#FF2E4C" if x == i else "#1E1E28")
+                  self.ref()
 
-                  tk.Button(bot, text="ИГРАТЬ", font=("Arial Black", 13), fg="#FFFFFF", bg="#FF3B30", activebackground="#D92D20", bd=0, padx=35, pady=8, command=self.play).pack(side="right", padx=20, pady=15)
-                  self.refresh_status()
-
-              def pick_srv(self, idx):
-                  self.srv_idx = idx
-                  for i, b in enumerate(self.btns):
-                      b.configure(bg="#FF3B30" if i == idx else "#22222B")
-
-              def pick_dir(self):
-                  p = filedialog.askdirectory(title="Выберите папку с GTA San Andreas")
-                  if p:
-                      self.cfg["GamePath"] = os.path.normpath(p)
-                      self.check_files()
-                      self.save_cfg()
-                      self.refresh_status()
-
-              def check_files(self):
-                  p = self.cfg.get("GamePath", "")
-                  ok = bool(p and os.path.isfile(os.path.join(p, "gta_sa.exe")) and os.path.isfile(os.path.join(p, "samp.exe")))
-                  self.cfg["IsGameDownloaded"] = ok
-                  return ok
-
-              def refresh_status(self):
-                  p = self.cfg.get("GamePath", "")
-                  if self.check_files():
-                      self.st_lbl.configure(text="Статус клиента: Готов к запуску", fg="#34C759")
-                      self.path_lbl.configure(text=f"Папка: {p}")
+              def ref(self):
+                  d = self.sdir(self.idx)
+                  if not self.need_upd(self.idx):
+                      self.st.configure(text="Клиент установлен и обновлен — можно входить в игру!", fg="#34C759")
+                      self.pl.configure(text=f"Папка: {d}"); self.pb["value"] = 100; self.pbtn.configure(text="ИГРАТЬ", bg="#FF2E4C")
                   else:
-                      self.st_lbl.configure(text="Статус клиента: Укажите папку с gta_sa.exe и samp.exe", fg="#FF9F0A")
-                      self.path_lbl.configure(text=f"Папка: {p if p else 'не выбрана'}")
+                      self.st.configure(text="Требуется загрузка / обновление сборки сервера!", fg="#FF9F0A")
+                      self.pl.configure(text="Нажмите «ОБНОВИТЬ И ИГРАТЬ» — лаунчер сам скачает файлы"); self.pb["value"] = 0; self.pbtn.configure(text="ОБНОВИТЬ И ИГРАТЬ", bg="#0A84FF")
 
-              def play(self):
-                  nick = self.nick.get().strip()
-                  if not nick or "_" not in nick:
-                      messagebox.showwarning("Никнейм", "Введите ник в формате Имя_Фамилия (например: Ivan_Ivanov).")
-                      return
-                  if not self.check_files():
-                      messagebox.showerror("Ошибка", "Сначала укажите папку с установленной GTA San Andreas и samp.exe!")
-                      return
-                  self.cfg["PlayerName"] = nick
-                  self.save_cfg()
-                  _, ip, port, _ = SERVERS[self.srv_idx]
-                  gp = self.cfg["GamePath"]
+              def go(self):
+                  if self.busy: return
+                  n = self.nk.get().strip()
+                  if not n or "_" not in n: messagebox.showwarning("Никнейм", "Введите RP-никнейм в формате Имя_Фамилия"); return
+                  self.cfg["PlayerName"] = n; self.save()
+                  if self.need_upd(self.idx):
+                      u = self.srvs[self.idx].get("zip_url", "").strip()
+                      if not u: messagebox.showerror("Ошибка", "В servers.json не указана ссылка (zip_url) на архив сборки!"); return
+                      self.busy = True; self.pbtn.configure(state="disabled")
+                      threading.Thread(target=self.dl, args=(self.idx, u, n), daemon=True).start()
+                  else:
+                      self.run_gta(self.idx, n)
+
+              def dl(self, i, u, n):
+                  d = self.sdir(i); os.makedirs(d, exist_ok=True); zp = os.path.join(d, "upd.zip")
                   try:
-                      subprocess.run(["reg", "add", r"HKCU\\Software\\SAMP", "/v", "PlayerName", "/t", "REG_SZ", "/d", nick, "/f"], check=False, creationflags=subprocess.CREATE_NO_WINDOW)
-                      subprocess.Popen([os.path.join(gp, "samp.exe"), f"{ip}:{port}"], cwd=gp)
+                      self.st.configure(text="Скачивание сборки игры...", fg="#0A84FF")
+                      urllib.request.urlretrieve(u, zp, lambda b, bs, ts: (self.pb.configure(value=min(100, int(b*bs*100/ts))), self.pl.configure(text=f"Загружено: {min(100, int(b*bs*100/ts))}% ({b*bs//1048576}/{ts//1048576} МБ)")) if ts > 0 else None)
+                      self.st.configure(text="Распаковка файлов...", fg="#0A84FF")
+                      with zipfile.ZipFile(zp, "r") as z: z.extractall(d)
+                      os.remove(zp); self.cfg["GamePath"] = d; self.cfg["IsGameDownloaded"] = True; self.cfg["Vers"][str(i)] = str(self.srvs[i].get("version", "1.0")); self.save()
+                      self.busy = False; self.pbtn.configure(state="normal"); self.ref(); self.run_gta(i, n)
                   except Exception as e:
-                      messagebox.showerror("Ошибка", str(e))
+                      self.busy = False; self.pbtn.configure(state="normal"); self.st.configure(text="Ошибка загрузки!", fg="#FF2E4C"); messagebox.showerror("Ошибка", str(e))
+
+              def run_gta(self, i, n):
+                  s = self.srvs[i]; d = self.sdir(i)
+                  subprocess.run(["reg", "add", r"HKCU\\Software\\SAMP", "/v", "PlayerName", "/t", "REG_SZ", "/d", n, "/f"], check=False, creationflags=subprocess.CREATE_NO_WINDOW)
+                  subprocess.Popen([os.path.join(d, "samp.exe"), f"{s['ip']}:{s['port']}"], cwd=d)
 
           if __name__ == "__main__":
               App().mainloop()
           """
           import textwrap
-          with open("launcher.py", "w", encoding="utf-8") as f:
-              f.write(textwrap.dedent(code).strip() + "\n")
-      - run: pyinstaller --noconsole --onefile --name "ArizonaLauncher" launcher.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ArizonaLauncher-EXE
-          path: dist/ArizonaLauncher.exe
