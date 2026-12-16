@@ -1,184 +1,22 @@
-name: Build EXE
-on: [push]
-jobs:
-  build:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: pip install pyinstaller
-      - name: Create launcher.py
-        shell: python
-        run: |
-          code = """import os, json, subprocess, threading, zipfile, urllib.request, tkinter as tk
-          from tkinter import filedialog, messagebox, ttk
-
-          REMOTE_CONFIG_URL = "https://githubusercontent.com"
-          CONFIG_FILE = "settings.json"
-
-          DEFAULT_CFG = {
-              "LauncherID": "c3NlZWNjcnJlZXR0d3dvb3JyZGRfMTExMDA=",
-              "PlayerName": "Nick_Name",
-              "GamePath": "",
-              "IsGameDownloaded": False,
-              "LauncherVersion": "6.0.0"
-          }
-
-          FALLBACK_DATA = {
-              "news_title": "ДОБРО ПОЖАЛОВАТЬ В ИГРУ!",
-              "news_text": "Укажите папку с игрой или нажмите «Скачать игру» для автоматической загрузки.",
-              "client_zip_url": "",
-              "servers": [
-                  {"name": "01 | ARENA ROLE PLAY [БОНУС]", "ip": "178.130.53.97", "port": "2537", "online": "842 / 1000"},
-                  {"name": "02 | Ролевая игра RealCity [RP]", "ip": "188.127.241.74", "port": "2333", "online": "915 / 1000"}
-              ]
-          }
-
-          class App(tk.Tk):
-              def __init__(self):
-                  super().__init__()
-                  self.title("ARIZONA GAMES LAUNCHER v6.0.0")
-                  self.geometry("880x530")
-                  self.resizable(False, False)
-                  self.configure(bg="#111115")
-                  self.cfg = self.load_cfg()
-                  self.remote = self.fetch_remote()
-                  self.srv_idx = 0
-                  self.downloading = False
-                  self.build_ui()
-
-              def load_cfg(self):
-                  if os.path.exists(CONFIG_FILE):
-                      try:
-                          with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                              return json.load(f)
-                      except Exception:
-                          pass
-                  self.save_cfg(DEFAULT_CFG)
-                  return DEFAULT_CFG.copy()
-
-              def save_cfg(self, d=None):
-                  with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-                      json.dump(d or self.cfg, f, indent=4, ensure_ascii=False)
-
-              def fetch_remote(self):
-                  try:
-                      req = urllib.request.Request(REMOTE_CONFIG_URL, headers={"User-Agent": "Mozilla/5.0"})
-                      with urllib.request.urlopen(req, timeout=5) as resp:
-                          return json.loads(resp.read().decode("utf-8"))
-                  except Exception:
-                      return FALLBACK_DATA
-
-              def build_ui(self):
-                  top = tk.Frame(self, bg="#18181F", height=60)
-                  top.pack(fill="x")
-                  tk.Label(top, text="ARIZONA", font=("Arial Black", 20), fg="#FF3B30", bg="#18181F").pack(side="left", padx=(20, 4), pady=12)
-                  tk.Label(top, text="LAUNCHER", font=("Arial", 12, "bold"), fg="#FFFFFF", bg="#18181F").pack(side="left", pady=12)
-                  tk.Label(top, text=f"v{self.cfg.get('LauncherVersion', '6.0.0')}", font=("Arial", 10), fg="#777788", bg="#18181F").pack(side="right", padx=20)
-
-                  body = tk.Frame(self, bg="#111115")
-                  body.pack(fill="both", expand=True, padx=20, pady=15)
-
-                  left = tk.Frame(body, bg="#18181F", width=285)
-                  left.pack(side="left", fill="y", padx=(0, 15))
-                  left.pack_propagate(False)
-                  tk.Label(left, text="ВЫБОР СЕРВЕРА", font=("Arial", 10, "bold"), fg="#8E8E93", bg="#18181F").pack(anchor="w", padx=15, pady=(15, 8))
-
-                  self.btns = []
-                  self.servers = self.remote.get("servers", FALLBACK_DATA["servers"])
-                  for i, s in enumerate(self.servers):
-                      b = tk.Button(left, text=f"{s['name']}\\nОнлайн: {s.get('online', '0 / 1000')}", font=("Arial", 10, "bold"), fg="#FFFFFF",
-                                    bg="#FF3B30" if i == 0 else "#22222B", activebackground="#D92D20",
-                                    bd=0, anchor="w", padx=12, pady=8, command=lambda idx=i: self.pick_srv(idx))
-                      b.pack(fill="x", padx=12, pady=5)
-                      self.btns.append(b)
-
-                  right = tk.Frame(body, bg="#111115")
-                  right.pack(side="right", fill="both", expand=True)
-
-                  card = tk.Frame(right, bg="#1C1C24", padx=20, pady=16)
-                  card.pack(fill="x", pady=(0, 12))
-                  tk.Label(card, text="НОВОСТИ ПРОЕКТА", font=("Arial", 9, "bold"), fg="#FFFFFF", bg="#FF3B30", padx=6, pady=2).pack(anchor="w")
-                  tk.Label(card, text=self.remote.get("news_title", ""), font=("Arial Black", 14), fg="#FFFFFF", bg="#1C1C24").pack(anchor="w", pady=(8, 4))
-                  tk.Label(card, text=self.remote.get("news_text", ""), font=("Arial", 10), fg="#B4B4BE", bg="#1C1C24", justify="left", wraplength=500).pack(anchor="w")
-
-                  box = tk.Frame(right, bg="#18181F", padx=20, pady=15)
-                  box.pack(fill="both", expand=True)
-                  self.st_lbl = tk.Label(box, text="", font=("Arial", 11, "bold"), bg="#18181F")
-                  self.st_lbl.pack(anchor="w")
-                  self.path_lbl = tk.Label(box, text="", font=("Arial", 9), fg="#8E8E93", bg="#18181F")
-                  self.path_lbl.pack(anchor="w", pady=(4, 8))
-
-                  self.pbar = ttk.Progressbar(box, mode="determinate", length=490)
-                  self.pbar.pack(anchor="w", pady=(0, 12))
-
-                  row = tk.Frame(box, bg="#18181F")
-                  row.pack(anchor="w")
-                  tk.Button(row, text="Указать папку", font=("Arial", 10, "bold"), fg="#FFFFFF", bg="#2A2A35", bd=0, padx=14, pady=6, command=self.pick_dir).pack(side="left", padx=(0, 10))
-                  self.dl_btn = tk.Button(row, text="Скачать игру", font=("Arial", 10, "bold"), fg="#FFFFFF", bg="#0A84FF", bd=0, padx=14, pady=6, command=self.start_download)
-                  self.dl_btn.pack(side="left")
-
-                  bot = tk.Frame(self, bg="#18181F", height=75)
-                  bot.pack(fill="x", side="bottom")
-                  tk.Label(bot, text="НИКНЕЙМ:", font=("Arial", 10, "bold"), fg="#8E8E93", bg="#18181F").pack(side="left", padx=(20, 8), pady=20)
-                  self.nick = tk.Entry(bot, font=("Arial", 12, "bold"), fg="#FFFFFF", bg="#111115", insertbackground="#FFFFFF", bd=1, relief="solid", width=22)
-                  self.nick.pack(side="left", ipady=6, pady=20)
-                  self.nick.insert(0, self.cfg.get("PlayerName", "Nick_Name"))
-
-                  tk.Button(bot, text="ИГРАТЬ", font=("Arial Black", 13), fg="#FFFFFF", bg="#FF3B30", activebackground="#D92D20", bd=0, padx=35, pady=8, command=self.play).pack(side="right", padx=20, pady=15)
-                  self.refresh_status()
-
-              def pick_srv(self, idx):
-                  self.srv_idx = idx
-                  for i, b in enumerate(self.btns):
-                      b.configure(bg="#FF3B30" if i == idx else "#22222B")
-
-              def pick_dir(self):
-                  p = filedialog.askdirectory(title="Выберите папку для установки или с установленной GTA")
-                  if p:
-                      self.cfg["GamePath"] = os.path.normpath(p)
-                      self.check_files()
-                      self.save_cfg()
-                      self.refresh_status()
-
-              def check_files(self):
-                  p = self.cfg.get("GamePath", "")
-                  ok = bool(p and os.path.isfile(os.path.join(p, "gta_sa.exe")) and os.path.isfile(os.path.join(p, "samp.exe")))
-                  self.cfg["IsGameDownloaded"] = ok
-                  return ok
-
-              def refresh_status(self):
-                  p = self.cfg.get("GamePath", "")
-                  if self.check_files():
-                      self.st_lbl.configure(text="Статус клиента: Готов к запуску", fg="#34C759")
-                      self.path_lbl.configure(text=f"Папка: {p}")
-                      self.pbar["value"] = 100
-                  else:
-                      self.st_lbl.configure(text="Статус клиента: Игра не найдена (укажите папку или скачайте)", fg="#FF9F0A")
-                      self.path_lbl.configure(text=f"Папка: {p if p else 'не выбрана'}")
-                      self.pbar["value"] = 0
-
-              def start_download(self):
-                  if self.downloading:
-                      return
-                  url = self.remote.get("client_zip_url", "").strip()
-                  if not url or "example.com" in url:
-                      messagebox.showwarning("Ссылка не задана", "Владелец проекта еще не указал прямую ссылку на ZIP-архив сборки в servers.json!")
-                      return
-                  target = self.cfg.get("GamePath", "")
-                  if not target:
-                      target = filedialog.askdirectory(title="Выберите папку, куда скачать и распаковать игру")
-                      if not target:
-                          return
-                      target = os.path.normpath(target)
-                      self.cfg["GamePath"] = target
-                      self.save_cfg()
-
-                  self.downloading = True
-                  self.dl_btn.configure(state="disabled")
-                  threading.Thread(target=self.download_worker, args=(url, target), daemon=True).start()
-
-              def download_worker(self, url, target):
-                  zip_path = os.path.join(target, "client_update.zip")
-                  try:
+{
+    "news_title": "ДОБРО ПОЖАЛОВАТЬ НА ПРОЕКТ!",
+    "news_text": "Выберите сервер и нажмите «ИГРАТЬ» — лаунчер сам проверит файлы, скачает сборку и запустит игру.",
+    "servers": [
+        {
+            "name": "01 | ARENA ROLE PLAY [БОНУС]",
+            "ip": "178.130.53.97",
+            "port": "2537",
+            "online": "842 / 1000",
+            "version": "1.0",
+            "zip_url": "https://github.com"
+        },
+        {
+            "name": "02 | Ролевая игра RealCity [RP]",
+            "ip": "188.127.241.74",
+            "port": "2333",
+            "online": "915 / 1000",
+            "version": "1.0",
+            "zip_url": "https://github.com"
+        }
+    ]
+}
