@@ -16,95 +16,68 @@ jobs:
           from PIL import Image, ImageTk, ImageEnhance
 
           URL = "https://githubusercontent.com"
-          BG_URL = "https://githubusercontent.com"
+          BG = "https://githubusercontent.com"
           CFG = "settings.json"
           DEF = {"LauncherID": "c3NlZWNjcnJlZXR0d3dvb3JyZGRfMTExMDA=", "PlayerName": "Nick_Name", "GamePath": "", "IsGameDownloaded": False, "LauncherVersion": "6.0.0", "Vers": {}}
-          FB = {"news_title": "ДОБРО ПОЖАЛОВАТЬ!", "news_text": "Выберите сервер и нажмите кнопку справа — сборка скачается сама.", "banner_url": BG_URL, "servers": [{"name": "01 | ARENA ROLE PLAY [БОНУС]", "ip": "178.130.53.97", "port": "2537", "online": "842 / 1000", "version": "1.0", "zip_url": ""}, {"name": "02 | Ролевая игра RealCity [RP]", "ip": "188.127.241.74", "port": "2333", "online": "915 / 1000", "version": "1.0", "zip_url": ""}]}
+          FB = {"news_title": "ДОБРО ПОЖАЛОВАТЬ!", "news_text": "Выберите сервер и нажмите кнопку справа — сборка скачается сама.", "banner_url": BG, "servers": [{"name": "01 | ARENA ROLE PLAY [БОНУС]", "ip": "178.130.53.97", "port": "2537", "online": "842 / 1000", "version": "1.0", "zip_url": ""}, {"name": "02 | Ролевая игра RealCity [RP]", "ip": "188.127.241.74", "port": "2333", "online": "915 / 1000", "version": "1.0", "zip_url": ""}]}
 
           class App(tk.Tk):
               def __init__(self):
                   super().__init__()
-                  self.title("ARENA & REALCITY LAUNCHER v6.0.0")
-                  self.geometry("900x540"); self.resizable(False, False); self.configure(bg="#0D0D12")
+                  self.title("ARENA & REALCITY LAUNCHER v6.0.0"); self.geometry("900x540"); self.resizable(False, False); self.configure(bg="#0D0D12")
                   self.cfg = json.load(open(CFG, encoding="utf-8")) if os.path.exists(CFG) else DEF.copy()
                   self.cfg.setdefault("Vers", {}); self.save()
-                  try:
-                      self.rem = json.loads(urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"}), timeout=5).read().decode("utf-8"))
-                  except Exception:
-                      self.rem = FB
+                  try: self.rem = json.loads(urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"}), timeout=5).read().decode("utf-8"))
+                  except Exception: self.rem = FB
                   self.idx = 0; self.busy = False; self.ui()
 
-              def save(self):
-                  json.dump(self.cfg, open(CFG, "w", encoding="utf-8"), indent=4, ensure_ascii=False)
-
-              def sdir(self, i):
-                  return os.path.join(os.path.dirname(os.path.abspath(CFG)), f"Client_Server_{i+1}")
-
+              def save(self): json.dump(self.cfg, open(CFG, "w", encoding="utf-8"), indent=4, ensure_ascii=False)
+              def sdir(self, i): return os.path.join(os.path.dirname(os.path.abspath(CFG)), f"Client_Server_{i+1}")
               def need_upd(self, i):
-                  d = self.sdir(i)
-                  ok = os.path.isfile(os.path.join(d, "gta_sa.exe")) and os.path.isfile(os.path.join(d, "samp.exe"))
+                  d = self.sdir(i); ok = os.path.isfile(os.path.join(d, "gta_sa.exe")) and os.path.isfile(os.path.join(d, "samp.exe"))
                   return (not ok) or (self.cfg["Vers"].get(str(i), "") != str(self.srvs[i].get("version", "1.0")))
 
               def ui(self):
-                  burl = self.rem.get("banner_url", "").strip() or BG_URL
                   try:
-                      raw = urllib.request.urlopen(urllib.request.Request(burl, headers={"User-Agent": "Mozilla/5.0"}), timeout=6).read()
-                      im = Image.open(io.BytesIO(raw)).convert("RGB").resize((900, 540), Image.LANCZOS)
-                      im = ImageEnhance.Brightness(im).enhance(0.55)
-                      self.bg_img = ImageTk.PhotoImage(im)
-                      tk.Label(self, image=self.bg_img, bd=0).place(x=0, y=0, relwidth=1, relheight=1)
-                  except Exception:
-                      pass
-
+                      raw = urllib.request.urlopen(urllib.request.Request(self.rem.get("banner_url", "").strip() or BG, headers={"User-Agent": "Mozilla/5.0"}), timeout=6).read()
+                      im = ImageEnhance.Brightness(Image.open(io.BytesIO(raw)).convert("RGB").resize((900, 540), Image.LANCZOS)).enhance(0.55)
+                      self.bg_img = ImageTk.PhotoImage(im); tk.Label(self, image=self.bg_img, bd=0).place(x=0, y=0, relwidth=1, relheight=1)
+                  except Exception: pass
                   top = tk.Frame(self, bg="#121218", height=58); top.pack(fill="x")
                   tk.Label(top, text="ARENA PLAY", font=("Arial Black", 18), fg="#FF2E4C", bg="#121218").pack(side="left", padx=(22, 6), pady=12)
                   tk.Label(top, text="×", font=("Arial Black", 16), fg="#FFFFFF", bg="#121218").pack(side="left", pady=12)
                   tk.Label(top, text="REALCITY RP", font=("Arial Black", 18), fg="#00E5FF", bg="#121218").pack(side="left", padx=(6, 0), pady=12)
                   tk.Label(top, text=f"v{self.cfg.get('LauncherVersion', '6.0.0')}", font=("Arial", 10), fg="#8E8E9A", bg="#121218").pack(side="right", padx=22)
-
-                  mid = tk.Frame(self, bg="#121218", padx=22, pady=18)
-                  mid.place(x=35, y=85, width=830, height=345)
-
+                  mid = tk.Frame(self, bg="#121218", padx=22, pady=18); mid.place(x=35, y=85, width=830, height=345)
                   tk.Label(mid, text="ВЫБЕРИТЕ СЕРВЕР ДЛЯ ВХОДА И ОБНОВЛЕНИЯ:", font=("Arial", 10, "bold"), fg="#A0A0B0", bg="#121218").pack(anchor="w", pady=(0, 10))
-
-                  srv_row = tk.Frame(mid, bg="#121218"); srv_row.pack(fill="x", pady=(0, 16))
+                  row = tk.Frame(mid, bg="#121218"); row.pack(fill="x", pady=(0, 16))
                   self.btns = []; self.srvs = self.rem.get("servers", FB["servers"])
                   for i, s in enumerate(self.srvs):
-                      b = tk.Button(srv_row, text=f"{s['name']}\\nОнлайн: {s.get('online', '0/1000')}   |   IP: {s['ip']}:{s['port']}",
-                                    font=("Arial", 11, "bold"), fg="#FFFFFF", bg="#FF2E4C" if i == 0 else "#1E1E28",
-                                    activebackground="#D91E3C", bd=0, anchor="w", padx=16, pady=12, command=lambda x=i: self.pick(x))
-                      b.pack(side="left", fill="x", expand=True, padx=(0 if i == 0 else 10, 0))
-                      self.btns.append(b)
-
+                      b = tk.Button(row, text=f"{s['name']}\\nОнлайн: {s.get('online', '0/1000')}   |   IP: {s['ip']}:{s['port']}", font=("Arial", 11, "bold"), fg="#FFFFFF", bg="#FF2E4C" if i == 0 else "#1E1E28", bd=0, anchor="w", padx=16, pady=12, command=lambda x=i: self.pick(x))
+                      b.pack(side="left", fill="x", expand=True, padx=(0 if i == 0 else 10, 0)); self.btns.append(b)
                   tk.Label(mid, text=self.rem.get("news_title", "ДОБРО ПОЖАЛОВАТЬ!"), font=("Arial Black", 13), fg="#FFFFFF", bg="#121218").pack(anchor="w", pady=(4, 2))
                   tk.Label(mid, text=self.rem.get("news_text", ""), font=("Arial", 10), fg="#C8C8D4", bg="#121218", justify="left", wraplength=780).pack(anchor="w", pady=(0, 14))
-
                   self.st = tk.Label(mid, text="", font=("Arial", 11, "bold"), bg="#121218"); self.st.pack(anchor="w")
                   self.pl = tk.Label(mid, text="", font=("Arial", 9), fg="#9E9EAE", bg="#121218"); self.pl.pack(anchor="w", pady=(3, 8))
                   self.pb = ttk.Progressbar(mid, mode="determinate", length=785); self.pb.pack(anchor="w")
-
                   bot = tk.Frame(self, bg="#121218", height=74); bot.pack(fill="x", side="bottom")
                   tk.Label(bot, text="ВАШ НИК:", font=("Arial", 10, "bold"), fg="#A0A0B0", bg="#121218").pack(side="left", padx=(35, 10), pady=20)
-                  self.nk = tk.Entry(bot, font=("Arial", 12, "bold"), fg="#FFFFFF", bg="#1C1C26", insertbackground="#FFFFFF", bd=1, relief="solid", width=24)
-                  self.nk.pack(side="left", ipady=6, pady=20); self.nk.insert(0, self.cfg.get("PlayerName", "Nick_Name"))
-                  self.pbtn = tk.Button(bot, text="ИГРАТЬ", font=("Arial Black", 13), fg="#FFFFFF", bg="#FF2E4C", bd=0, padx=38, pady=8, command=self.go)
-                  self.pbtn.pack(side="right", padx=35, pady=15)
+                  self.nk = tk.Entry(bot, font=("Arial", 12, "bold"), fg="#FFFFFF", bg="#1C1C26", insertbackground="#FFFFFF", bd=1, relief="solid", width=24); self.nk.pack(side="left", ipady=6, pady=20); self.nk.insert(0, self.cfg.get("PlayerName", "Nick_Name"))
+                  self.pbtn = tk.Button(bot, text="ИГРАТЬ", font=("Arial Black", 13), fg="#FFFFFF", bg="#FF2E4C", bd=0, padx=38, pady=8, command=self.go); self.pbtn.pack(side="right", padx=35, pady=15)
                   self.ref()
 
               def pick(self, i):
-                  if self.busy: return
-                  self.idx = i
-                  for x, b in enumerate(self.btns): b.configure(bg="#FF2E4C" if x == i else "#1E1E28")
-                  self.ref()
+                  if not self.busy:
+                      self.idx = i
+                      for x, b in enumerate(self.btns): b.configure(bg="#FF2E4C" if x == i else "#1E1E28")
+                      self.ref()
 
               def ref(self):
                   d = self.sdir(self.idx)
                   if not self.need_upd(self.idx):
-                      self.st.configure(text="Клиент установлен и обновлен — можно входить в игру!", fg="#34C759")
-                      self.pl.configure(text=f"Папка: {d}"); self.pb["value"] = 100; self.pbtn.configure(text="ИГРАТЬ", bg="#FF2E4C")
+                      self.st.configure(text="Клиент установлен и обновлен — можно входить в игру!", fg="#34C759"); self.pl.configure(text=f"Папка: {d}"); self.pb["value"] = 100; self.pbtn.configure(text="ИГРАТЬ", bg="#FF2E4C")
                   else:
-                      self.st.configure(text="Требуется загрузка / обновление сборки сервера!", fg="#FF9F0A")
-                      self.pl.configure(text="Нажмите «ОБНОВИТЬ И ИГРАТЬ» — лаунчер сам скачает файлы"); self.pb["value"] = 0; self.pbtn.configure(text="ОБНОВИТЬ И ИГРАТЬ", bg="#0A84FF")
+                      self.st.configure(text="Требуется загрузка / обновление сборки сервера!", fg="#FF9F0A"); self.pl.configure(text="Нажмите «ОБНОВИТЬ И ИГРАТЬ» — лаунчер сам скачает файлы"); self.pb["value"] = 0; self.pbtn.configure(text="ОБНОВИТЬ И ИГРАТЬ", bg="#0A84FF")
 
               def go(self):
                   if self.busy: return
@@ -114,10 +87,8 @@ jobs:
                   if self.need_upd(self.idx):
                       u = self.srvs[self.idx].get("zip_url", "").strip()
                       if not u: messagebox.showerror("Ошибка", "В servers.json не указана ссылка (zip_url) на архив сборки!"); return
-                      self.busy = True; self.pbtn.configure(state="disabled")
-                      threading.Thread(target=self.dl, args=(self.idx, u, n), daemon=True).start()
-                  else:
-                      self.run_gta(self.idx, n)
+                      self.busy = True; self.pbtn.configure(state="disabled"); threading.Thread(target=self.dl, args=(self.idx, u, n), daemon=True).start()
+                  else: self.run_gta(self.idx, n)
 
               def dl(self, i, u, n):
                   d = self.sdir(i); os.makedirs(d, exist_ok=True); zp = os.path.join(d, "upd.zip")
@@ -140,3 +111,9 @@ jobs:
               App().mainloop()
           """
           import textwrap
+          open("launcher.py", "w", encoding="utf-8").write(textwrap.dedent(code).strip() + "\n")
+      - run: pyinstaller --noconsole --onefile --name "ArizonaLauncher" launcher.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ArizonaLauncher-EXE
+          path: dist/ArizonaLauncher.exe
