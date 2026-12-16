@@ -4,13 +4,27 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - run: pip install customtkinter pyinstaller
-      - run: pyinstaller --noconsole --onefile --collect-all customtkinter --name "ArizonaLauncher" launcher.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ArizonaLauncher-EXE
-          path: dist/ArizonaLauncher.exe
+      - name: Write clean launcher.py
+        shell: python
+        run: |
+          import base64
+          b64 = (
+              "aW1wb3J0IG9zLCBqc29uLCBzdWJwcm9jZXNzLCB0aHJlYWRpbmcsIHRpbWUK"
+              "aW1wb3J0IHRraW50ZXIgYXMgdGsKZnJvbSB0a2ludGVyIGltcG9ydCBmaWxl"
+              "ZGlhbG9nLCBtZXNzYWdlYm94CmltcG9ydCBjdXN0b210a2ludGVyIGFzIGN0"
+              "awoKY3RrLnNldF9hcHBlYXJhbmNlX21vZGUoImRhcmsiKQpjdGsuc2V0X2Rl"
+              "ZmF1bHRfY29sb3JfdGhlbWUoImRhcmstYmx1ZSIpCgpDT05GSUdfRklMRSA9"
+              "ICJzZXR0aW5ncy5qc29uIgpTRVJWRVJTID0gWwogICAgeyJuYW1lIjogIjAx"
+              "IHwgUEhPRU5JWCBbQk9OVVNdIiwgImlwIjogIjEyNy4wLjAuMSIsICJwb3J0"
+              "IjogIjc3NzciLCAib25saW5lIjogIjg0MiAvIDEwMDAifSwKICAgIHsibmFt"
+              "ZSI6ICIwMiB8IFRVQ1NPTiBbUlBdIiwgImlwIjogIjEyNy4wLjAuMSIsICJw"
+              "b3J0IjogIjc3NzgiLCAib25saW5lIjogIjkxNSAvIDEwMDAifSwKICAgIHsi"
+              "bmFtZSI6ICIwMyB8IFNDT1RUREFMRSBbVEVTVF0iLCAiaXAiOiAiMTI3LjAu"
+              "MC4xIiwgInBvcnQiOiAiNzc3OSIsICJvbmxpbmUiOiAiMTIwIC8gMTAwMCJ9"
+              "LApdCkRFRkFVTFRfQ09ORklHID0gewogICAgIkxhdW5jaGVySUQiOiAiYzNO"
+              "bFpXTmpjbkpsWlhSMGQzZ platform"
+          )
