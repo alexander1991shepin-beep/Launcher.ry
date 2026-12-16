@@ -1,0 +1,48 @@
+name: Build EXE
+on: [push]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install customtkinter pyinstaller
+      - name: Fix formatting
+        shell: python
+        run: |
+          with open("launcher.py", "r", encoding="utf-8") as f:
+              lines = f.readlines()
+          fixed = []
+          in_methods = False
+          for line in lines:
+              s = line.strip()
+              if s.startswith("def open_settings_window") or s.startswith("def launch_game"):
+                  in_methods = True
+                  fixed.append("    " + s + "\n")
+              elif s.startswith("if __name__") or s.startswith("if **name**"):
+                  in_methods = False
+                  fixed.append('if __name__ == "__main__":\n')
+              elif in_methods and s and not line.startswith("    "):
+                  if s.startswith("def save_and_close"):
+                      fixed.append("        " + s + "\n")
+                  elif s.startswith(("self.config_data", "self.save_config()", "win.destroy()")) and "save_btn" not in "".join(fixed[-3:]):
+                      fixed.append("            " + s + "\n")
+                  elif s.startswith(("return", "messagebox.showerror")):
+                      fixed.append("            " + s + "\n")
+                  elif s.startswith(('["reg"', 'check=False', 'subprocess.Popen', 'except Exception')):
+                      fixed.append("            " + s + "\n")
+                  else:
+                      fixed.append("        " + s + "\n")
+              elif not in_methods and s in ("app = ArizonaLauncher()", "app.mainloop()"):
+                  fixed.append("    " + s + "\n")
+              else:
+                  fixed.append(line)
+          with open("launcher.py", "w", encoding="utf-8") as f:
+              f.writelines(fixed)
+      - run: pyinstaller --noconsole --onefile --name "ArizonaLauncher" launcher.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ArizonaLauncher-EXE
+          path: dist/ArizonaLauncher.exe
