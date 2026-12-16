@@ -3,7 +3,7 @@
     "news_text": "• Уникальные системы, новый транспорт и квесты уже в игре.\n• Нажмите «Скачать игру», если у вас еще нет нашей сборки.",
     "client_zip_url": "https://example.com",
     "servers": [
-        {"name": "01 | ARENA_ROLE_PLAY [BONUS]", "ip": "178.130.53.97", "port": "2537", "online": "842 / 1000"},
-        {"name": "02 | RealCity RolePlay [RP]", "ip": "188.127.241.74", "port": "2333", "online": "915 / 1000"},
+        {"name": "01 | ARENA ROLE PLAY [БОНУС]", "ip": "178.130.53.97", "port": "2537", "online": "842 / 1000"},
+        {"name": "02 | Ролевая игра RealCity [RP]", "ip": "188.127.241.74", "port": "2333", "online": "915 / 1000"}
     ]
 }
