@@ -7,164 +7,156 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install customtkinter pyinstaller
-      - name: Write launcher.py
+      - run: pip install pyinstaller
+      - name: Create launcher.py
         shell: python
         run: |
-          code = r"""import os, json, subprocess, threading, time
-          import tkinter as tk
-          from tkinter import filedialog, messagebox
-          import customtkinter as ctk
-
-          ctk.set_appearance_mode("dark")
-          ctk.set_default_color_theme("dark-blue")
+          code = """import os, json, subprocess, tkinter as tk
+          from tkinter import filedialog, messagebox, ttk
 
           CONFIG_FILE = "settings.json"
           SERVERS = [
-              {"name": "01 | PHOENIX [BONUS]", "ip": "127.0.0.1", "port": "7777", "online": "842 / 1000"},
-              {"name": "02 | TUCSON [RP]", "ip": "127.0.0.1", "port": "7778", "online": "915 / 1000"},
-              {"name": "03 | SCOTTDALE [TEST]", "ip": "127.0.0.1", "port": "7779", "online": "120 / 1000"},
+              ("01 | PHOENIX [BONUS]", "127.0.0.1", "7777", "842 / 1000"),
+              ("02 | TUCSON [RP]", "127.0.0.1", "7778", "915 / 1000"),
+              ("03 | SCOTTDALE [TEST]", "127.0.0.1", "7779", "120 / 1000"),
           ]
-          DEFAULT_CONFIG = {
+          DEFAULT_CFG = {
               "LauncherID": "c3NlZWNjcnJlZXR0d3dvb3JyZGRfMTExMDA=",
               "PlayerName": "Nick_Name",
               "GamePath": "",
               "IsGameDownloaded": False,
-              "LauncherVersion": "6.0.0",
-              "SelectedServer": 0,
-              "WideScreen": True,
-              "AutoLogin": False
+              "LauncherVersion": "6.0.0"
           }
 
-          class ArizonaLauncher(ctk.CTk):
+          class App(tk.Tk):
               def __init__(self):
                   super().__init__()
-                  self.title("ARIZONA GAMES LAUNCHER")
-                  self.geometry("960x580")
+                  self.title("ARIZONA GAMES LAUNCHER v6.0.0")
+                  self.geometry("860x500")
                   self.resizable(False, False)
-                  self.configure(fg_color="#0F0F12")
-                  self.config_data = self.load_config()
-                  self.selected_server_idx = self.config_data.get("SelectedServer", 0)
-                  self.server_buttons = []
+                  self.configure(bg="#111115")
+                  self.cfg = self.load_cfg()
+                  self.srv_idx = 0
                   self.build_ui()
 
-              def load_config(self):
+              def load_cfg(self):
                   if os.path.exists(CONFIG_FILE):
                       try:
                           with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                              data = json.load(f)
-                              for k, v in DEFAULT_CONFIG.items():
-                                  if k not in data:
-                                      data[k] = v
-                              return data
+                              return json.load(f)
                       except Exception:
                           pass
-                  self.save_config(DEFAULT_CONFIG)
-                  return DEFAULT_CONFIG.copy()
+                  self.save_cfg(DEFAULT_CFG)
+                  return DEFAULT_CFG.copy()
 
-              def save_config(self, data=None):
-                  if data is None:
-                      data = self.config_data
+              def save_cfg(self, d=None):
                   with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-                      json.dump(data, f, indent=4, ensure_ascii=False)
+                      json.dump(d or self.cfg, f, indent=4, ensure_ascii=False)
 
               def build_ui(self):
-                  topbar = ctk.CTkFrame(self, height=65, fg_color="#16161B", corner_radius=0)
-                  topbar.pack(fill="x", side="top")
-                  ctk.CTkLabel(topbar, text="ARIZONA", font=("Arial Black", 24), text_color="#FF3B30").pack(side="left", padx=(25, 5), pady=15)
-                  ctk.CTkLabel(topbar, text="LAUNCHER", font=("Arial Bold", 14), text_color="#FFFFFF").pack(side="left", pady=15)
-                  ctk.CTkButton(topbar, text="Настройки", width=110, height=34, fg_color="#23232B", hover_color="#32323E", command=self.open_settings_window).pack(side="right", padx=25, pady=15)
-                  ctk.CTkLabel(topbar, text=f"v{self.config_data['LauncherVersion']}", font=("Arial", 12), text_color="#6E6E77").pack(side="right", padx=5)
+                  top = tk.Frame(self, bg="#18181F", height=60)
+                  top.pack(fill="x")
+                  tk.Label(top, text="ARIZONA", font=("Arial Black", 20), fg="#FF3B30", bg="#18181F").pack(side="left", padx=(20, 4), pady=12)
+                  tk.Label(top, text="LAUNCHER", font=("Arial", 12, "bold"), fg="#FFFFFF", bg="#18181F").pack(side="left", pady=12)
+                  tk.Label(top, text=f"v{self.cfg.get('LauncherVersion', '6.0.0')}", font=("Arial", 10), fg="#777788", bg="#18181F").pack(side="right", padx=20)
 
-                  body = ctk.CTkFrame(self, fg_color="transparent")
-                  body.pack(fill="both", expand=True, padx=25, pady=20)
+                  body = tk.Frame(self, bg="#111115")
+                  body.pack(fill="both", expand=True, padx=20, pady=15)
 
-                  left_col = ctk.CTkFrame(body, width=320, fg_color="#16161B", corner_radius=14)
-                  left_col.pack(side="left", fill="y", padx=(0, 20))
-                  left_col.pack_propagate(False)
-                  ctk.CTkLabel(left_col, text="ВЫБОР СЕРВЕРА", font=("Arial Bold", 13), text_color="#8E8E93").pack(anchor="w", padx=20, pady=(18, 10))
+                  left = tk.Frame(body, bg="#18181F", width=280)
+                  left.pack(side="left", fill="y", padx=(0, 15))
+                  left.pack_propagate(False)
+                  tk.Label(left, text="ВЫБОР СЕРВЕРА", font=("Arial", 10, "bold"), fg="#8E8E93", bg="#18181F").pack(anchor="w", padx=15, pady=(15, 8))
 
-                  for idx, srv in enumerate(SERVERS):
-                      btn = ctk.CTkButton(
-                          left_col, text=f"{srv['name']}\nОнлайн: {srv['online']}", height=58, anchor="w",
-                          font=("Arial Bold", 13), fg_color="#FF3B30" if idx == self.selected_server_idx else "#1F1F26",
-                          hover_color="#D92D20" if idx == self.selected_server_idx else "#2A2A34",
-                          corner_radius=10, command=lambda i=idx: self.select_server(i)
-                      )
-                      btn.pack(fill="x", padx=15, pady=6)
-                      self.server_buttons.append(btn)
+                  self.btns = []
+                  for i, (name, ip, port, onl) in enumerate(SERVERS):
+                      b = tk.Button(left, text=f"{name}\\nОнлайн: {onl}", font=("Arial", 10, "bold"), fg="#FFFFFF",
+                                    bg="#FF3B30" if i == 0 else "#22222B", activebackground="#D92D20",
+                                    bd=0, anchor="w", padx=12, pady=8, command=lambda idx=i: self.pick_srv(idx))
+                      b.pack(fill="x", padx=12, pady=5)
+                      self.btns.append(b)
 
-                  right_col = ctk.CTkFrame(body, fg_color="transparent")
-                  right_col.pack(side="right", fill="both", expand=True)
+                  right = tk.Frame(body, bg="#111115")
+                  right.pack(side="right", fill="both", expand=True)
 
-                  banner = ctk.CTkFrame(right_col, height=210, fg_color="#1C1C24", corner_radius=14)
-                  banner.pack(fill="x", pady=(0, 15))
-                  banner.pack_propagate(False)
-                  ctk.CTkLabel(banner, text=" ГЛОБАЛЬНОЕ ОБНОВЛЕНИЕ ", font=("Arial Bold", 11), fg_color="#FF3B30", text_color="#FFFFFF", corner_radius=6).pack(anchor="w", padx=22, pady=(20, 8))
-                  ctk.CTkLabel(banner, text="ДОБРО ПОЖАЛОВАТЬ НА ПРОЕКТ!", font=("Arial Black", 20), text_color="#FFFFFF").pack(anchor="w", padx=22)
-                  ctk.CTkLabel(
-                      banner,
-                      text="• Новые системы, транспорт и уникальные квесты уже доступны в игре.\n• Укажите папку с вашей GTA San Andreas перед входом.\n• Введите RP-никнейм в формате Имя_Фамилия и нажмите «ИГРАТЬ».",
-                      font=("Arial", 13), text_color="#B4B4BE", justify="left"
-                  ).pack(anchor="w", padx=22, pady=(10, 0))
+                  card = tk.Frame(right, bg="#1C1C24", padx=20, pady=18)
+                  card.pack(fill="x", pady=(0, 12))
+                  tk.Label(card, text="ГЛОБАЛЬНОЕ ОБНОВЛЕНИЕ", font=("Arial", 9, "bold"), fg="#FFFFFF", bg="#FF3B30", padx=6, pady=2).pack(anchor="w")
+                  tk.Label(card, text="ДОБРО ПОЖАЛОВАТЬ В ИГРУ!", font=("Arial Black", 15), fg="#FFFFFF", bg="#1C1C24").pack(anchor="w", pady=(8, 4))
+                  tk.Label(card, text="1. Нажмите «Указать папку» и выберите папку с GTA San Andreas + SA-MP.\\n2. Введите RP-никнейм в формате Имя_Фамилия.\\n3. Нажмите красную кнопку «ИГРАТЬ» для входа на сервер.", font=("Arial", 10), fg="#B4B4BE", bg="#1C1C24", justify="left").pack(anchor="w")
 
-                  status_card = ctk.CTkFrame(right_col, fg_color="#16161B", corner_radius=14)
-                  status_card.pack(fill="both", expand=True)
-                  self.status_title = ctk.CTkLabel(status_card, text="Статус клиента: Проверка...", font=("Arial Bold", 14), text_color="#FFFFFF")
-                  self.status_title.pack(anchor="w", padx=22, pady=(18, 5))
-                  self.path_display = ctk.CTkLabel(status_card, text="Папка игры: не выбрана", font=("Arial", 12), text_color="#8E8E93")
-                  self.path_display.pack(anchor="w", padx=22, pady=(0, 12))
-                  self.progress_bar = ctk.CTkProgressBar(status_card, height=10, progress_color="#FF3B30")
-                  self.progress_bar.pack(fill="x", padx=22, pady=(0, 15))
-                  self.progress_bar.set(0)
+                  box = tk.Frame(right, bg="#18181F", padx=20, pady=15)
+                  box.pack(fill="both", expand=True)
+                  self.st_lbl = tk.Label(box, text="", font=("Arial", 11, "bold"), bg="#18181F")
+                  self.st_lbl.pack(anchor="w")
+                  self.path_lbl = tk.Label(box, text="", font=("Arial", 9), fg="#8E8E93", bg="#18181F")
+                  self.path_lbl.pack(anchor="w", pady=(4, 10))
+                  tk.Button(box, text="Указать папку с игрой", font=("Arial", 10, "bold"), fg="#FFFFFF", bg="#2A2A35", bd=0, padx=14, pady=6, command=self.pick_dir).pack(side="left")
 
-                  btn_row = ctk.CTkFrame(status_card, fg_color="transparent")
-                  btn_row.pack(fill="x", padx=22)
-                  ctk.CTkButton(btn_row, text="Указать папку с игрой", height=34, fg_color="#25252E", hover_color="#32323E", command=self.select_folder).pack(side="left", padx=(0, 10))
-                  ctk.CTkButton(btn_row, text="Починить игру", height=34, fg_color="#25252E", hover_color="#32323E", command=self.run_repair_animation).pack(side="left")
+                  bot = tk.Frame(self, bg="#18181F", height=75)
+                  bot.pack(fill="x", side="bottom")
+                  tk.Label(bot, text="НИКНЕЙМ:", font=("Arial", 10, "bold"), fg="#8E8E93", bg="#18181F").pack(side="left", padx=(20, 8), pady=20)
+                  self.nick = tk.Entry(bot, font=("Arial", 12, "bold"), fg="#FFFFFF", bg="#111115", insertbackground="#FFFFFF", bd=1, relief="solid", width=22)
+                  self.nick.pack(side="left", ipady=6, pady=20)
+                  self.nick.insert(0, self.cfg.get("PlayerName", "Nick_Name"))
 
-                  bottom = ctk.CTkFrame(self, height=85, fg_color="#16161B", corner_radius=0)
-                  bottom.pack(fill="x", side="bottom")
-                  ctk.CTkLabel(bottom, text="НИКНЕЙМ:", font=("Arial Bold", 12), text_color="#8E8E93").pack(side="left", padx=(25, 10), pady=25)
-                  self.nick_entry = ctk.CTkEntry(bottom, width=240, height=44, font=("Arial Bold", 14), fg_color="#0F0F12", border_color="#2C2C36")
-                  self.nick_entry.pack(side="left", pady=25)
-                  self.nick_entry.insert(0, self.config_data.get("PlayerName", "Nick_Name"))
-                  self.play_btn = ctk.CTkButton(bottom, text="ИГРАТЬ", width=210, height=46, font=("Arial Black", 16), fg_color="#FF3B30", hover_color="#D92D20", corner_radius=10, command=self.launch_game)
-                  self.play_btn.pack(side="right", padx=25, pady=20)
-                  self.update_status_ui()
+                  tk.Button(bot, text="ИГРАТЬ", font=("Arial Black", 13), fg="#FFFFFF", bg="#FF3B30", activebackground="#D92D20", bd=0, padx=35, pady=8, command=self.play).pack(side="right", padx=20, pady=15)
+                  self.refresh_status()
 
-              def select_server(self, idx):
-                  self.selected_server_idx = idx
-                  self.config_data["SelectedServer"] = idx
-                  self.save_config()
-                  for i, btn in enumerate(self.server_buttons):
-                      btn.configure(fg_color="#FF3B30" if i == idx else "#1F1F26", hover_color="#D92D20" if i == idx else "#2A2A34")
+              def pick_srv(self, idx):
+                  self.srv_idx = idx
+                  for i, b in enumerate(self.btns):
+                      b.configure(bg="#FF3B30" if i == idx else "#22222B")
 
-              def select_folder(self):
-                  folder = filedialog.askdirectory(title="Выберите папку с GTA San Andreas")
-                  if folder:
-                      self.config_data["GamePath"] = os.path.normpath(folder)
+              def pick_dir(self):
+                  p = filedialog.askdirectory(title="Выберите папку с GTA San Andreas")
+                  if p:
+                      self.cfg["GamePath"] = os.path.normpath(p)
                       self.check_files()
-                      self.save_config()
-                      self.update_status_ui()
+                      self.save_cfg()
+                      self.refresh_status()
 
               def check_files(self):
-                  path = self.config_data.get("GamePath", "")
-                  if path and os.path.isfile(os.path.join(path, "gta_sa.exe")) and os.path.isfile(os.path.join(path, "samp.exe")):
-                      self.config_data["IsGameDownloaded"] = True
-                      return True
-                  self.config_data["IsGameDownloaded"] = False
-                  return False
+                  p = self.cfg.get("GamePath", "")
+                  ok = bool(p and os.path.isfile(os.path.join(p, "gta_sa.exe")) and os.path.isfile(os.path.join(p, "samp.exe")))
+                  self.cfg["IsGameDownloaded"] = ok
+                  return ok
 
-              def update_status_ui(self):
-                  path = self.config_data.get("GamePath", "")
+              def refresh_status(self):
+                  p = self.cfg.get("GamePath", "")
                   if self.check_files():
-                      self.status_title.configure(text="Статус клиента: Готов к запуску", text_color="#34C759")
-                      self.path_display.configure(text=f"Папка игры: {path}")
-                      self.progress_bar.set(1.0)
+                      self.st_lbl.configure(text="Статус клиента: Готов к запуску", fg="#34C759")
+                      self.path_lbl.configure(text=f"Папка: {p}")
                   else:
-                      self.status_title.configure(text="Статус клиента: Требуется указать папку с GTA + SA-MP", text_color="#FF9F0A")
-                      self.path_display.configure(text=f"Папка игры: {path if path else 'не выбрана'}")
-                      self.progress_bar.set(0.0)
+                      self.st_lbl.configure(text="Статус клиента: Укажите папку с gta_sa.exe и samp.exe", fg="#FF9F0A")
+                      self.path_lbl.configure(text=f"Папка: {p if p else 'не выбрана'}")
 
-              def run_repair_animation(self):
+              def play(self):
+                  nick = self.nick.get().strip()
+                  if not nick or "_" not in nick:
+                      messagebox.showwarning("Никнейм", "Введите ник в формате Имя_Фамилия (например: Ivan_Ivanov).")
+                      return
+                  if not self.check_files():
+                      messagebox.showerror("Ошибка", "Сначала укажите папку с установленной GTA San Andreas и samp.exe!")
+                      return
+                  self.cfg["PlayerName"] = nick
+                  self.save_cfg()
+                  _, ip, port, _ = SERVERS[self.srv_idx]
+                  gp = self.cfg["GamePath"]
+                  try:
+                      subprocess.run(["reg", "add", r"HKCU\\Software\\SAMP", "/v", "PlayerName", "/t", "REG_SZ", "/d", nick, "/f"], check=False, creationflags=subprocess.CREATE_NO_WINDOW)
+                      subprocess.Popen([os.path.join(gp, "samp.exe"), f"{ip}:{port}"], cwd=gp)
+                  except Exception as e:
+                      messagebox.showerror("Ошибка", str(e))
+
+          if __name__ == "__main__":
+              App().mainloop()
+          """
+          import textwrap
+          with open("launcher.py", "w", encoding="utf-8") as f:
+              f.write(textwrap.dedent(code).strip() + "\n")
+      - run: pyinstaller --noconsole --onefile --name "ArizonaLauncher" launcher.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ArizonaLauncher-EXE
+          path: dist/ArizonaLauncher.exe
